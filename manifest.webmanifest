@@ -1,0 +1,20 @@
+{
+  "name": "InHindsight",
+  "short_name": "InHindsight",
+  "description": "After-action reflections for IT work: talk out a finished ticket, get SOP updates, agent candidates and security fixes.",
+  "start_url": "./#capture",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080906",
+  "theme_color": "#080906",
+  "orientation": "any",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Drive mode", "url": "./#drive" },
+    { "name": "New debrief", "url": "./#capture" }
+  ]
+}

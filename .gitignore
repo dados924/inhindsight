@@ -1,0 +1,5 @@
+.DS_Store
+*.ihx
+inhindsight-backup-*.json
+inhindsight-*.zip
+.env

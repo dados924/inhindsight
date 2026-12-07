@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://openrouter.ai; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#080906">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="InHindsight">
+<meta name="description" content="After-action reflections for IT work: talk out a finished ticket, get SOP updates, agent candidates and security fixes. Private, encrypted, runs on free AI models.">
+<meta property="og:title" content="InHindsight: look back, get faster">
+<meta property="og:description" content="After-action reviews for IT work. Talk out a ticket, get the faster way, the agent that could do it, and the security fix. Encrypted, free AI models, no tracking.">
+<meta property="og:image" content="https://inhindsight.mohre-apps.workers.dev/og-image.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<title>InHindsight</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="net" aria-hidden="true"></div>
+
+<!-- lock / onboarding -->
+<section id="gate" class="gate" hidden>
+  <div class="gate-card card">
+    <div class="eyebrow">Private vault</div>
+    <h1 id="gateTitle">InHindsight</h1>
+    <p id="gateSub" class="mut"></p>
+    <form id="gateForm" autocomplete="off">
+      <div id="gateFields"></div>
+      <p id="gateErr" class="err" role="alert"></p>
+      <button class="btn pri wide" id="gateGo" type="submit">Unlock</button>
+    </form>
+    <button class="link" id="gateForgot" type="button" hidden>Forgot passcode? Wipe this device</button>
+  </div>
+</section>
+
+<div id="app" hidden>
+<header class="top">
+  <div class="wrap bar">
+    <a class="logo" href="#capture" aria-label="InHindsight home"><img src="icons/icon-192.png" alt="" width="30" height="30"><span>InHindsight</span></a>
+    <button class="pill quota" id="quota" title="Free AI requests left today">AI</button>
+    <nav class="tabs" id="tabs" aria-label="Sections">
+      <button class="tab" data-go="capture">Capture</button>
+      <button class="tab" data-go="cards">Reflections</button>
+      <button class="tab" data-go="library">Library</button>
+      <button class="tab" data-go="insights">Insights</button>
+      <button class="tab" data-go="setup">Setup</button>
+    </nav>
+    <div class="tools">
+      <button class="icon" id="searchBtn" aria-label="Search everything (Ctrl K)"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+      <button class="icon" id="driveBtn" aria-label="Drive mode"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3v6.5M4.5 16.5l5.4-3M19.5 16.5l-5.4-3"/></svg></button>
+      <button class="icon" id="lockBtn" aria-label="Lock now"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- CAPTURE -->
+  <section class="view" id="v-capture">
+    <div class="hero">
+      <div id="scene" class="scene" aria-label="Your reflections as a wireframe constellation"></div>
+      <div class="hero-copy">
+        <div class="eyebrow">After-action review</div>
+        <h1 class="display">Look back.<br>Get faster.</h1>
+      </div>
+      <div class="hud" id="hud"></div>
+      <div class="hero-actions"><button class="btn sm ghost" id="replayBtn">Replay my week</button></div>
+      <div class="replay-card card" id="replayCard" hidden></div>
+    </div>
+    <div id="nightly"></div>
+    <div class="grid2">
+      <div class="card pane capture">
+        <div class="eyebrow">New debrief</div>
+        <h2 class="h">What did you just do?</h2>
+        <div class="seg" role="group" aria-label="Capture mode" id="modes">
+          <button data-mode="debrief" aria-pressed="true">Debrief</button><button data-mode="live" aria-pressed="false">Live narration</button><button data-mode="notes" aria-pressed="false">Messy notes</button>
+        </div>
+        <div class="tpl" id="tpls" aria-label="Ticket templates"></div>
+        <div class="microw">
+          <button class="mic" id="mic" aria-label="Start talking"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <div><div id="micState" class="b">Tap to talk</div><div id="micSub" class="mut sm"></div></div>
+        </div>
+        <div class="ghost" id="ghost"></div>
+        <label for="txt">Debrief</label>
+        <textarea id="txt" rows="7"></textarea>
+        <div class="thumbs" id="thumbs"></div>
+        <div class="fields">
+          <div><label for="ticket">Ticket</label><input id="ticket" placeholder="#1042 Printer offline"></div>
+          <div><label for="ctx">Context</label><select id="ctx"><option>M2SP client</option><option>Personal</option><option>School / lab</option></select></div>
+          <div><label for="privacy">Privacy</label><select id="privacy"><option value="standard">Scrub, then free AI</option><option value="sensitive">On-device only</option></select></div>
+        </div>
+        <div class="row act">
+          <button class="btn pri" id="go">Reflect</button>
+          <label class="btn sm ghost">Screenshots<input type="file" id="shots" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
+          <button class="btn sm ghost" id="pv">Preview what leaves</button>
+        </div>
+        <div id="pvBox" hidden><div class="row" id="pvChips"></div><div class="preview" id="pvText"></div></div>
+      </div>
+      <div id="latest"></div>
+    </div>
+  </section>
+
+  <!-- REFLECTIONS -->
+  <section class="view" id="v-cards">
+    <div class="head"><div><div class="eyebrow">Archive</div><h2 class="h big">Reflections</h2></div>
+      <div class="row"><input id="q" type="search" placeholder="Filter reflections"><select id="fs"><option value="">All</option><option value="new">Needs review</option><option value="flag">High risk</option><option value="applied">Applied</option></select></div></div>
+    <div class="cards" id="cardList"></div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section class="view" id="v-library">
+    <div class="head"><div><div class="eyebrow">What you've learned</div><h2 class="h big">Library</h2></div>
+      <div class="row"><div class="seg" role="group" aria-label="Library section"><button data-lib="sops" aria-pressed="true">SOPs</button><button data-lib="skills" aria-pressed="false">Skills</button></div>
+      <button class="btn sm" id="libNew">New</button><label class="btn sm ghost">Import<input type="file" id="libImp" accept=".md,.txt,.json,text/markdown,text/plain,application/json" multiple hidden></label></div></div>
+    <div class="lib"><div class="card pane items" id="libItems"></div><div class="card pane" id="libBody"></div></div>
+  </section>
+
+  <!-- INSIGHTS -->
+  <section class="view" id="v-insights">
+    <div class="head"><div><div class="eyebrow">Patterns</div><h2 class="h big" id="insTitle">Insights</h2></div>
+      <div class="row"><button class="btn sm ghost" id="runNightly">Nightly review</button><button class="btn sm pri" id="runWeekly">Weekly report</button></div></div>
+    <div class="stats" id="stats"></div>
+    <div class="ins" id="insGrid"></div>
+    <div id="reviews"></div>
+  </section>
+
+  <!-- SETUP -->
+  <section class="view" id="v-setup">
+    <div class="head"><div><div class="eyebrow">Your rules</div><h2 class="h big">Setup</h2></div></div>
+    <div class="setup"><nav class="card snav" id="snav" aria-label="Setup sections"></nav><div class="card pane" id="sbody"></div></div>
+  </section>
+</main>
+</div>
+
+<!-- DRIVE MODE -->
+<section id="drive" class="drive" hidden aria-label="Drive mode">
+  <button class="icon close" id="driveClose" aria-label="Close drive mode"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="eyebrow">Drive mode</div>
+  <button class="orb" id="orb" aria-label="Tap to talk"><span></span></button>
+  <h2 class="display" id="driveState">Tap and talk</h2>
+  <p class="drive-text" id="driveText"></p>
+  <div class="row center"><button class="btn ghost" id="driveDone">Done talking</button><button class="btn ghost" id="driveSkip">Skip reading</button></div>
+</section>
+
+<!-- SEARCH -->
+<section id="search" class="overlay" hidden aria-label="Search">
+  <div class="card search-card">
+    <input id="sq" type="search" placeholder="Search reflections, SOPs, skills, reviews" autocomplete="off">
+    <div id="sres" class="sres"></div>
+  </div>
+</section>
+
+<!-- MODAL + TOAST -->
+<div class="overlay" id="modal" hidden><div class="card mcard" role="dialog" aria-modal="true" aria-labelledby="mT"><h3 class="h" id="mT"></h3><div id="mB"></div><div class="row end" id="mA"></div></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
