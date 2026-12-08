@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.0.3
+
+- Free model pool fixes found in live testing: cloaked and tool-only models are skipped, a model that answers empty or is privacy-blocked cools down before the next try, retries re-rank the pool, and requests ask reasoning models for low effort so they do not spend the whole token budget thinking.
+
 ## v2.0.0
 
 - Encrypted vault (AES-256-GCM, PBKDF2-SHA256 600k rounds) with auto-lock.

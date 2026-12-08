@@ -19,6 +19,7 @@ export async function refreshModels(force = false) {
   const j = await r.json();
   const free = arr(j.data).filter(m => {
     const p = m.pricing || {}; const zero = v => v == null || Number(v) === 0;
+    if (/^stealth\/|toolcall|embed|guard|moderation|rerank/i.test(m.id)) return false; // cloaked alphas answer empty; tool-only and non-chat models fail
     return m.id !== 'openrouter/auto' && (m.id.endsWith(':free') || (zero(p.prompt) && zero(p.completion) && zero(p.request)));
   }).map(m => ({
     id: m.id, name: m.name || m.id, ctx: m.context_length || 0,
@@ -69,7 +70,7 @@ export function quotaLeft() {
 const dayKeyUTC = t => new Date(t).toISOString().slice(0, 10);
 
 async function call(batch, messages, { json, maxTokens }) {
-  const body = { models: batch.map(m => m.id), messages, provider: { data_collection: 'deny' }, temperature: 0.3, max_tokens: maxTokens };
+  const body = { models: batch.map(m => m.id), messages, provider: { data_collection: 'deny' }, temperature: 0.3, max_tokens: maxTokens, reasoning: { effort: 'low' } }; // reasoning models otherwise burn the whole budget thinking
   if (json && batch[0].json) body.response_format = { type: 'json_object' };
   const t0 = performance.now();
   let r; try { r = await fetch(API + '/chat/completions', { method: 'POST', headers: headers(), body: JSON.stringify(body), referrerPolicy: 'no-referrer' }); }
@@ -83,14 +84,14 @@ async function call(batch, messages, { json, maxTokens }) {
     if (r.status === 402) throw new AIError('credits', 'OpenRouter says the account balance is negative. Free models stop until it is topped up.');
     if (r.status === 429 && /per[- ]day|daily|free-models-per-day/i.test(msg)) throw new AIError('daily_cap', 'Today\'s free AI requests are used up.');
     if (r.status === 429) { batch.forEach(m => { const s = stat(m.id); s.rate++; s.cool = Date.now() + 90e3; }); throw new AIError('rate', msg, { retry: true }); }
-    if (r.status === 404 || /data policy|no endpoints|privacy/i.test(msg)) { batch.forEach(m => stat(m.id).policy++); throw new AIError('policy', msg, { retry: true }); }
+    if (r.status === 404 || /data policy|no endpoints|privacy/i.test(msg)) { batch.forEach(m => { const s = stat(m.id); s.policy++; s.cool = Date.now() + 6 * 3600e3; }); throw new AIError('policy', msg, { retry: true }); }
     batch.forEach(m => { const s = stat(m.id); s.fail++; s.cool = Date.now() + 30e3; });
     throw new AIError('upstream', msg, { retry: true });
   }
   const ch = j.choices && j.choices[0];
   const text = ch && ch.message && (ch.message.content || '');
   if (ch && ch.error) { batch.forEach(m => stat(m.id).fail++); throw new AIError('upstream', String(ch.error.message || 'model error'), { retry: true }); }
-  if (!text) { batch.forEach(m => stat(m.id).fail++); throw new AIError('empty', 'The model returned nothing.', { retry: true }); }
+  if (!text) { const um = stat(j.model || batch[0].id); um.fail++; um.cool = Date.now() + 10 * 60e3; save(); throw new AIError('empty', 'The model returned nothing.', { retry: true }); }
   const used = j.model || batch[0].id; const s = stat(used); s.ok++; s.last = Date.now(); s.ms = Math.round(performance.now() - t0);
   save();
   return { text, model: used };
@@ -114,7 +115,8 @@ export async function chat(messages, { json = true, images = [], maxTokens = st.
   }
   let last;
   for (let a = 0; a < 3 && pool.length; a++) {
-    const batch = pool.slice(0, 3); pool = pool.slice(3);
+    const batch = pool.slice(0, 3);
+    pool = ranked({ vision: images.length > 0 }).filter(m => !batch.includes(m)); // re-rank: models that just failed are cooling down
     try { return await call(batch, messages, { json, maxTokens }); }
     catch (e) { last = e; if (!e.retry) throw e; }
   }
